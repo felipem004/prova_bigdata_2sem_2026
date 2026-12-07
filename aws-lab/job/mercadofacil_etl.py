@@ -141,16 +141,26 @@ def processar_silver_events(raw_path: str) -> None:
     rejeitados_acumulados.append(rej)
 
     # Regra 2: deduplicação por event_id (mantém primeira ocorrência)
+    # Usa monotonically_increasing_id para identificar a primeira linha de cada event_id.
+    # O join é feito pelo nome da coluna (string) para evitar colunas duplicadas no resultado.
     df = df.withColumn("_row_num", F.monotonically_increasing_id())
-    df_dedup  = df.groupBy("event_id").agg(F.min("_row_num").alias("_min_row"))
+    df_min = df.groupBy("event_id").agg(F.min("_row_num").alias("_min_row"))
+
+    # Rejeitados: linhas cujo _row_num difere do mínimo do seu event_id
     rejeitados_dup = (
-        df.join(df_dedup, (df.event_id == df_dedup.event_id) & (df._row_num != df_dedup._min_row), "inner")
+        df.join(df_min, on="event_id", how="inner")
+          .filter(F.col("_row_num") != F.col("_min_row"))
           .drop("_row_num", "_min_row")
           .withColumn("motivo_rejeicao", F.lit("duplicata:event_id"))
     )
     rejeitados_acumulados.append(rejeitados_dup)
-    df = df.join(df_dedup, (df.event_id == df_dedup.event_id) & (df._row_num == df_dedup._min_row), "inner") \
-           .drop("_row_num", "_min_row")
+
+    # Válidos: somente a primeira ocorrência de cada event_id
+    df = (
+        df.join(df_min, on="event_id", how="inner")
+          .filter(F.col("_row_num") == F.col("_min_row"))
+          .drop("_row_num", "_min_row")
+    )
 
     # Regra 3: user_id > 0
     df, rej = _separar_validos_rejeitados(
