@@ -31,6 +31,7 @@ def build_spark_session(app_name: str = "sql_revenue") -> SparkSession:
         .master("local[*]")
         .config("spark.ui.enabled", "false")
         .config("spark.driver.host", "localhost")
+        .config("spark.driver.bindAddress", "127.0.0.1")
         .getOrCreate()
     )
 

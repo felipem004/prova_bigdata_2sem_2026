@@ -39,6 +39,7 @@ def build_spark_context(app_name: str = "rdd_revenue") -> SparkContext:
         .setMaster("local[*]")
         .set("spark.ui.enabled", "false")
         .set("spark.driver.host", "localhost")
+        .set("spark.driver.bindAddress", "127.0.0.1")
     )
     return SparkContext(conf=conf)
 

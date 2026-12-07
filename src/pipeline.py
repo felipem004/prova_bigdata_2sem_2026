@@ -45,6 +45,7 @@ def run_rdd_stage(input_path: str) -> int:
         .setMaster("local[*]")
         .set("spark.ui.enabled", "false")
         .set("spark.driver.host", "localhost")
+        .set("spark.driver.bindAddress", "127.0.0.1")
     )
     sc = SparkContext(conf=conf)
     try:
@@ -72,6 +73,7 @@ def run_sql_stage(input_dir: str) -> list[tuple[str, float]]:
         .master("local[*]")
         .config("spark.ui.enabled", "false")
         .config("spark.driver.host", "localhost")
+        .config("spark.driver.bindAddress", "127.0.0.1")
         .getOrCreate()
     )
     try:
